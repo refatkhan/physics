@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhysiForge | Physics Lab</title>
+<meta name="description" content="Physics calculator: 115 built-in formulas, your own equations, unit conversion, step-by-step working and plots.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Crect width=%2740%27 height=%2740%27 rx=%2710%27 fill=%27%23FFBD80%27/%3E%3Cg fill=%27none%27 stroke=%27%2325180D%27 stroke-width=%271.5%27%3E%3Cellipse cx=%2720%27 cy=%2720%27 rx=%2715%27 ry=%276%27/%3E%3Cellipse cx=%2720%27 cy=%2720%27 rx=%2715%27 ry=%276%27 transform=%27rotate(60 20 20)%27/%3E%3Cellipse cx=%2720%27 cy=%2720%27 rx=%2715%27 ry=%276%27 transform=%27rotate(120 20 20)%27/%3E%3C/g%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%273%27 fill=%27%2325180D%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* PhysiForge base presentation (adapted from ThermoCalc). */
+:root {
+  --bg:#0B1120; --panel:#131E30; --panel-2:#1E293B; --input:#0D1728;
+  --ink:#F1F5F9; --muted:#A5B4C8; --faint:#8496AE;
+  --line:#29384F; --line-strong:#42546D; --grid:rgba(148,163,184,.045);
+  --hot:#F59E0B; --on-hot:#111827; --hot-soft:rgba(245,158,11,.10);
+  --cold:#22D3EE; --cold-soft:rgba(34,211,238,.085);
+  --success:#34D399; --error:#F87171; --error-soft:rgba(248,113,113,.10);
+  --iron:linear-gradient(90deg,#2563EB,#22D3EE 28%,#F59E0B 60%,#F97316 80%,#EF4444);
+  --iron-stops:#2563EB,#22D3EE,#F59E0B,#F97316,#EF4444;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --shadow:0 8px 24px rgba(0,0,0,.12); --header:68px;
+  color-scheme:dark;
+}
+:root[data-theme="light"] {
+  --bg:#F1F5FA; --panel:#FFFFFF; --panel-2:#E9EFF6; --input:#F8FAFC;
+  --ink:#14233A; --muted:#465A72; --faint:#53677F;
+  --line:#D7E0EC; --line-strong:#A6B6C9; --grid:rgba(51,65,85,.045);
+  --hot:#A54B06; --on-hot:#FFFFFF; --hot-soft:rgba(180,83,9,.09);
+  --cold:#08758C; --cold-soft:rgba(8,117,140,.08);
+  --success:#08794F; --error:#B91C1C; --error-soft:rgba(185,28,28,.07);
+  --iron:linear-gradient(90deg,#1D4ED8,#08758C 28%,#A16207 60%,#C2410C 80%,#B91C1C);
+  --iron-stops:#1D4ED8,#08758C,#A16207,#C2410C,#B91C1C;
+  --shadow:0 6px 24px rgba(30,55,90,.07); color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{font:400 15px/1.55 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit} button{cursor:pointer} button:disabled,select:disabled{cursor:not-allowed}
+button,input,select{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease,transform .16s ease}
+:focus-visible{outline:2px solid var(--cold);outline-offset:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+*{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+/* Application frame */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr) 350px;grid-template-rows:var(--header) minmax(0,1fr);height:100dvh;max-width:1920px;margin:auto}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--panel);position:relative;z-index:5}
+.brand{display:flex;align-items:center;gap:11px;white-space:nowrap;margin-right:20px;flex:none}
+.brand svg{width:24px;height:32px}
+.brand-copy{display:flex;flex-direction:column;line-height:1.15}
+.brand-name{font-weight:700;font-size:19px;letter-spacing:-.035em}
+.brand-tag{font-size:10px;font-weight:500;color:var(--muted);margin-top:4px;letter-spacing:.09em;text-transform:uppercase}
+.search{position:relative;flex:1;max-width:420px;min-width:0}
+.search svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--muted);width:17px;height:17px;pointer-events:none}
+.search input{width:100%;height:42px;padding:0 39px 0 38px;border-radius:11px;border:1px solid var(--line);background:var(--input)}
+.search input::placeholder{color:var(--faint)}
+.search input:hover{border-color:var(--line-strong)}
+.search kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font:500 12px var(--mono);color:var(--muted);border:1px solid var(--line-strong);border-radius:5px;padding:1px 7px;pointer-events:none}
+.top .spacer{flex:1}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:40px;padding:0 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--cold-soft);border-color:var(--cold);color:var(--cold)}
+.btn:active,.chip:active,.find:active{transform:translateY(1px)}
+.btn.icon{width:40px;padding:0;flex:none}.btn.small{min-height:32px;padding:0 10px;font-size:12px;gap:5px}.btn.small svg.i{width:15px;height:15px}
+#lib-toggle{display:none}
+/* Library */
+.library,.work,.side{position:relative;min-width:0;min-height:0}
+.library{overflow-y:auto;border-right:1px solid var(--line);padding:19px 13px 32px;background:var(--panel)}
+.library-heading{display:flex;align-items:center;justify-content:space-between;padding:0 7px 13px;gap:8px}
+.library-heading h2{font-size:14px;font-weight:600;margin:0;color:var(--ink)}
+.library-count{font:500 11px var(--mono);color:var(--muted);border:1px solid var(--line);background:var(--input);padding:2px 7px;border-radius:6px}
+.lib-cat{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.075em;color:var(--faint);margin:23px 8px 7px}
+.library ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.lib-item{display:block;width:100%;text-align:left;border:1px solid transparent;border-left:3px solid transparent;background:transparent;padding:9px 9px 9px 10px;border-radius:8px}
+.lib-item:hover{background:var(--panel-2)}
+.lib-item[aria-current="true"]{background:var(--hot-soft);border-color:var(--line);border-left-color:var(--hot)}
+.lib-item[aria-current="true"] .lib-name{color:var(--hot)}
+.lib-name{display:block;font-size:13.5px;font-weight:500;line-height:1.35}
+.lib-eq{display:block;font-size:12px;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lib-eq .katex{font-size:1.05em}
+.lib-custom{background:var(--cold-soft);border:1px solid color-mix(in srgb,var(--cold) 37%,var(--line));margin-bottom:8px;padding:12px 10px}
+.lib-custom .lib-name{display:flex;align-items:center;gap:8px;color:var(--cold);font-weight:600}
+.lib-custom .lib-eq{white-space:normal;line-height:1.4}
+.lib-empty{color:var(--muted);font-size:13px;padding:12px 10px}
+/* Workspace */
+.work{overflow-y:auto;padding:30px clamp(20px,2.6vw,44px) 56px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.work-inner{max-width:960px;margin:0 auto;min-width:0}
+.crumb{display:table;margin:0 0 10px;color:var(--cold);font-size:11px;font-weight:600;letter-spacing:.075em;text-transform:uppercase;background:var(--cold-soft);border-radius:6px;padding:4px 9px}
+h1{margin:0;font-size:clamp(26px,2.5vw,36px);line-height:1.19;font-weight:700;letter-spacing:-.035em;overflow-wrap:anywhere}
+.equation{margin:19px 0 9px;padding:22px 18px;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);font-size:clamp(1.12rem,1.65vw,1.58rem);min-height:82px;display:block;overflow-x:auto;overflow-y:hidden;border-left:3px solid var(--hot)}
+.equation .katex-display{margin:0;text-align:center}.equation .katex-display>.katex{text-align:center}
+.note{margin:10px 0 0;color:var(--muted);max-width:75ch;font-size:14px;overflow-wrap:anywhere}.note:empty{display:none}
+.custom{margin-top:22px;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}
+.field-label{display:block;font-size:13px;font-weight:600;margin-bottom:8px;color:var(--muted)}
+.eq-input{width:100%;height:52px;padding:0 14px;font:500 16px var(--mono);border-radius:10px;border:1px solid var(--line-strong);background:var(--input)}
+.eq-input:focus,.val:focus,.unit:focus,.field:focus,.search input:focus{border-color:var(--cold);outline:none;box-shadow:0 0 0 3px var(--cold-soft)}
+.eq-preview{min-height:2.6em;margin:15px 0 4px;font-size:1.3rem;overflow-x:auto;overflow-y:hidden}
+.eq-preview .katex-display{margin:0;text-align:left}.eq-preview.is-error{font-size:14px;color:var(--error);overflow-wrap:anywhere}
+.help{margin:5px 0 13px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.help code{font-family:var(--mono);color:var(--cold)}
+.examples{display:flex;flex-wrap:wrap;gap:7px;align-items:center;font-size:13px;color:var(--muted)}
+.chip{border:1px solid var(--line);background:var(--input);border-radius:7px;padding:6px 9px;font:500 11px var(--mono);color:var(--ink);max-width:100%;overflow-wrap:anywhere;text-align:left}
+.chip:hover{border-color:var(--hot);background:var(--hot-soft)}
+.section-title{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:25px 0 11px}
+.sheet{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+.row{display:grid;grid-template-columns:34px minmax(85px,1fr) minmax(80px,1fr) minmax(84px,.9fr) 48px;gap:9px;align-items:center;padding:12px 12px;border-top:1px solid var(--line);border-left:3px solid transparent;transition:background-color .2s,border-color .2s}
+.row:first-child{border-top:0}.row .sym{font-size:1.12rem;color:var(--ink);white-space:nowrap;overflow-x:auto;scrollbar-width:none}.row .lbl{color:var(--muted);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.val,.unit,.field{height:42px;border-radius:9px;border:1px solid var(--line-strong);background:var(--input);padding:0 10px;width:100%;min-width:0}
+.val{font:500 14px var(--mono)}.val::placeholder{color:var(--faint)}.val:disabled{opacity:.75}.unit{font-size:13px;padding:0 4px 0 8px}
+.find{height:34px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;font-size:12px;font-weight:600;color:var(--muted);padding:0 4px}
+.find:hover{border-color:var(--cold);color:var(--cold)}.find[aria-pressed="true"]{background:var(--cold);border-color:var(--cold);color:var(--bg)}
+.row.is-unknown{background:var(--cold-soft);border-left-color:var(--cold)}.row.is-unknown .sym,.row.is-unknown .lbl{color:var(--cold)}.row.is-unknown .val{border-color:var(--cold)}.row.is-unknown .val::placeholder{color:var(--cold)}
+.row.is-invalid{background:var(--error-soft);border-left-color:var(--error)}.row.is-invalid .val{border-color:var(--error)}.row.is-invalid .lbl{color:var(--error)}
+.no-vars{padding:16px;color:var(--muted);font-size:14px;margin:0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:15px}
+.solve{display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:46px;padding:0 23px;border:1px solid transparent;border-radius:10px;background:var(--hot);color:var(--on-hot);font-size:15px;font-weight:700;box-shadow:0 3px 10px var(--hot-soft);transition:filter .18s,transform .16s,box-shadow .18s}
+.solve:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 5px 16px var(--hot-soft)}.solve:active{transform:translateY(1px)}.solve[aria-busy="true"]{cursor:progress;filter:saturate(.7);transform:none}
+.spinner{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:none}.solve[aria-busy="true"] .spinner{display:inline-block}@keyframes spin{to{transform:rotate(360deg)}}
+.hint{font-size:12.5px;color:var(--muted);flex:1 1 160px}
+/* Result and derivation */
+.readout{margin-top:24px;min-height:100px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:18px 20px;box-shadow:var(--shadow);overflow:hidden}
+.readout:has(.readout-main){border-color:color-mix(in srgb,var(--success) 45%,var(--line))}
+.readout:has(.readout-main)::before{content:"CALCULATED RESULT";display:block;color:var(--success);font-size:11px;font-weight:600;letter-spacing:.1em;margin-bottom:13px}
+.readout:has(.r-error){padding:0;border-color:var(--error);min-height:0}
+.readout-empty{color:var(--muted);font-size:14px;padding:5px 0}.readout-empty::before{content:"Result";display:block;font-size:15px;font-weight:600;color:var(--ink);margin-bottom:5px}
+.readout-main{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 11px;min-width:0}
+.r-sym{font-size:clamp(25px,3.2vw,37px);color:var(--cold)}.r-eq{font:400 clamp(25px,3.2vw,37px) var(--mono);color:var(--muted)}
+.r-val{font:600 clamp(33px,4.4vw,56px)/1.12 var(--mono);letter-spacing:-.055em;color:var(--ink);overflow-wrap:anywhere;min-width:0}.r-unit{font-size:clamp(16px,2vw,23px);color:var(--muted);font-weight:500;overflow-wrap:anywhere}
+.iron-rule{height:3px;border-radius:4px;background:var(--iron);margin:14px 0;transform-origin:left}.readout.fresh .iron-rule{animation:sweep .55s cubic-bezier(.2,.7,.2,1)}.readout.fresh .r-val{animation:rise .35s ease-out}@keyframes sweep{from{transform:scaleX(0)}}@keyframes rise{from{opacity:0;transform:translateY(5px)}}
+.r-sub{margin:5px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.r-sub b{color:var(--ink);font:500 13px var(--mono)}.r-tools{margin-top:14px;display:flex;gap:8px}
+.r-error{display:flex;gap:10px;align-items:flex-start;color:var(--error);background:var(--error-soft);padding:17px 18px;font-weight:500;overflow-wrap:anywhere}.r-error svg{margin-top:3px}.r-error span{min-width:0}
+#working{margin-top:24px;background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px 19px;box-shadow:var(--shadow)}#working .section-title{margin:0 0 8px}
+.steps{list-style:none;counter-reset:step;margin:0;padding:0}.steps li{counter-increment:step;display:grid;grid-template-columns:30px minmax(0,1fr);gap:5px 10px;padding:15px 0;border-top:1px solid var(--line)}.steps li:last-child{padding-bottom:3px}
+.steps li::before{content:counter(step);grid-row:span 2;width:27px;height:27px;border-radius:8px;display:grid;place-items:center;font:600 12px var(--mono);color:var(--hot);background:var(--hot-soft);border:1px solid color-mix(in srgb,var(--hot) 30%,var(--line))}
+.step-label{font-weight:600;font-size:14px}.step-body{overflow-x:auto;overflow-y:hidden;font-size:1.02rem;min-width:0}.step-body .katex-display{margin:5px 0 0;text-align:left}.step-body .katex-display>.katex{text-align:left}.step-body pre{margin:4px 0 0;font:13px/1.65 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+/* Scientific plot and history */
+.side{overflow-y:auto;border-left:1px solid var(--line);padding:22px 15px 34px;display:flex;flex-direction:column;gap:16px;background:var(--bg)}
+.panel{min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:15px;box-shadow:var(--shadow)}
+.panel h2{margin:0;font-size:15px;font-weight:600;letter-spacing:-.01em}.panel-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:12px}.panel-head .grow{flex:1}.panel-head label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}.panel-head select{height:32px;max-width:100px;border-radius:8px;border:1px solid var(--line-strong);background:var(--input);padding:0 6px;font-size:13px}
+.plot-box{position:relative;height:305px;min-width:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:7px;overflow:hidden}.plot-box canvas{max-width:100%;max-height:100%}
+.plot-empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;padding:28px;color:var(--muted);font-size:13px;background:var(--panel)}.plot-empty::before{content:"";display:block;width:44px;height:35px;margin:auto;background:linear-gradient(135deg,transparent 0 44%,var(--cold) 45% 49%,transparent 50%) center/22px 18px no-repeat;border-left:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong)}
+.caption{margin:9px 0 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.caption:empty{display:none}
+.history{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--input);max-height:430px;overflow-y:auto}.history li+li{border-top:1px solid var(--line)}.history button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:12px}.history button:hover{background:var(--cold-soft)}.history button:focus-visible{outline-offset:-3px}.h-title{display:block;font-size:12px;color:var(--muted)}.h-sum{display:block;font:500 14px var(--mono);color:var(--cold);overflow-wrap:anywhere;margin-top:5px}.h-empty{padding:16px;color:var(--muted);font-size:13px}
+/* Dialogs */
+dialog{border:1px solid var(--line-strong);border-radius:17px;background:var(--panel);color:var(--ink);padding:0;width:min(720px,calc(100vw - 28px));max-height:min(740px,calc(100dvh - 36px));box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:hidden}
+dialog[open]{animation:dialogIn .2s ease-out}@keyframes dialogIn{from{opacity:0;transform:translateY(8px) scale(.985)}}
+dialog::backdrop{background:rgba(4,10,22,.64);backdrop-filter:blur(4px)}.dlg-head{display:flex;align-items:center;gap:10px;padding:15px 20px;border-bottom:1px solid var(--line)}.dlg-head h2{margin:0;font-size:19px;font-weight:600;flex:1}.dlg-body{padding:18px 20px 22px;overflow:auto;max-height:calc(min(740px,100dvh - 36px) - 72px)}.dlg-note{margin:0 0 13px;color:var(--muted);font-size:13px}.consts{width:100%;border-collapse:collapse;font-size:13px}.consts td{padding:10px 7px;border-top:1px solid var(--line);vertical-align:middle}.consts tr:hover{background:var(--cold-soft)}.consts .c-name{font:600 13px var(--mono);white-space:nowrap;color:var(--cold)}.consts .c-val{font:12px var(--mono);white-space:nowrap}.consts .c-desc{color:var(--muted);min-width:100px}
+.conv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end}.conv .full{grid-column:1/-1}.conv label{display:grid;gap:7px;font-size:13px;font-weight:600;color:var(--muted);min-width:0}.conv-out{grid-column:1/-1;margin-top:5px;background:var(--cold-soft);border:1px solid var(--line);border-radius:12px;padding:17px;font:500 clamp(22px,5vw,30px) var(--mono);color:var(--cold);overflow-wrap:anywhere}.conv-out small{font:500 15px var(--sans);color:var(--muted)}
+/* Responsive: maintain original drawer logic and keyboard accessibility. */
+@media(max-width:1350px){.app{grid-template-columns:236px minmax(0,1fr) 314px}.side{padding-inline:12px}.panel{padding:12px}.work{padding-inline:22px}.row{gap:7px;padding-inline:9px;grid-template-columns:30px minmax(70px,1fr) minmax(75px,1fr) minmax(76px,.9fr) 45px}}
+@media(max-width:1190px){.app{grid-template-columns:246px minmax(0,1fr);grid-template-rows:var(--header) auto auto;height:auto;min-height:100dvh;align-items:start}.top{position:sticky;top:0}.library{position:sticky;top:var(--header);height:calc(100dvh - var(--header));grid-row:2/span 2;align-self:start}.work{overflow:visible;padding:26px 30px 22px}.side{grid-column:2;overflow:visible;border-left:0;padding:0 30px 40px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}.side .panel{width:100%}.plot-box{height:300px}.row{grid-template-columns:34px minmax(85px,1fr) minmax(80px,1fr) minmax(84px,.9fr) 48px;gap:9px;padding:12px}}
+@media(max-width:1000px){.side{grid-template-columns:minmax(0,1fr)}.plot-box{height:340px}}
+@media(max-width:860px){:root{--header:62px}.app{grid-template-columns:minmax(0,1fr)}.top{padding:0 13px;gap:8px}.brand{margin-right:3px}.brand-tag{display:none}.brand-name{font-size:17px}.top .spacer{display:none}#lib-toggle{display:inline-flex}.search kbd,.top .btn .label{display:none}.search input{padding-right:10px}.top .btn{width:40px;padding:0;flex:none}.library{position:fixed;inset:var(--header) auto 0 0;width:min(320px,86vw);height:auto;z-index:4;transform:translateX(-105%);visibility:hidden;transition:transform .25s ease,visibility .25s;box-shadow:0 0 0 100vmax transparent}.drawer-open .library{transform:none;visibility:visible;box-shadow:0 0 0 100vmax rgba(0,0,0,.52)}.work{padding:24px 18px 20px}.side{grid-column:1;padding:0 18px 35px;grid-template-columns:minmax(0,1fr)}.plot-box{height:320px}}
+@media(max-width:560px){.brand-copy{display:none}.brand svg{width:20px;height:28px}.top{padding-inline:9px;gap:6px}.top .btn{width:34px;min-height:36px}.top .btn svg.i{width:17px;height:17px}.search input{height:38px;font-size:13px;padding-left:29px}.search svg{left:8px;width:15px}.work{padding:20px 12px 18px}.side{padding:0 12px 28px}.equation{padding:19px 11px;min-height:70px}.row{grid-template-columns:44px minmax(0,1fr) 91px;grid-template-areas:"sym lbl find" "val val unit";gap:8px 9px;padding:11px}.row .sym{grid-area:sym}.row .lbl{grid-area:lbl}.row .find{grid-area:find;justify-self:end;width:58px}.row .val{grid-area:val}.row .unit{grid-area:unit}.actions .solve{flex:1;min-height:44px}.actions .hint{flex-basis:100%}.readout{padding:16px}.custom{padding:13px}#working{padding:15px 12px}.plot-box{height:280px}.conv{grid-template-columns:minmax(0,1fr)}.conv #cv-swap{justify-self:end}.dlg-head{padding:13px 14px}.dlg-body{padding:14px}.btn.small{padding-inline:8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="learning.css">
+<link rel="stylesheet" href="observatory.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="iron-v" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#F59E0B"/><stop offset=".45" stop-color="#EF4444"/><stop offset=".75" stop-color="#22D3EE"/><stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+</svg>
+<div class="app">
+  <header class="top">
+    <button class="btn icon" id="lib-toggle" aria-label="Show formulas" aria-expanded="false" aria-controls="library">
+      <svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="var(--hot)"/><g fill="none" stroke="var(--on-hot)" stroke-width="1.4"><ellipse cx="20" cy="20" rx="15" ry="6"/><ellipse cx="20" cy="20" rx="15" ry="6" transform="rotate(60 20 20)"/><ellipse cx="20" cy="20" rx="15" ry="6" transform="rotate(120 20 20)"/></g><circle cx="20" cy="20" r="3" fill="var(--on-hot)"/></svg>
+      <span class="brand-copy"><span class="brand-name">PhysiForge</span><span class="brand-tag">Physics workspace / 101</span></span>
+    </div>
+    <div class="search">
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <label for="search" class="sr-only">Search formulas</label>
+      <input id="search" type="search" placeholder="Search names, variables, equations" autocomplete="off">
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="open-units" aria-label="Unit converter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg><span class="label">Units</span></button>
+    <button class="btn" id="open-consts" aria-label="Physical constants"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg><span class="label">Constants</span></button>
+    <button class="btn icon" id="theme" aria-label="Switch to light theme">
+      <svg class="i" id="theme-icon" viewBox="0 0 24 24" aria-hidden="true"></svg>
+    </button>
+  </header>
+
+  <nav class="library" id="library" aria-label="Formula library">
+    <div class="library-heading"><h2>Formula library</h2><span class="library-count" id="library-total">—</span></div>
+    <section class="saved-section"><div class="library-heading"><h2>Saved formulas</h2><span id="saved-count" class="library-count">0</span></div><div id="saved-list" class="saved-list"></div></section><div class="library-heading library-subhead"><h2>Browse formulas</h2></div><label class="field-label" for="subject-filter">Subject</label><select id="subject-filter" class="field" disabled><option value="all">All subjects</option></select><div class="filter-status"><span id="match-count" role="status">Loading…</span><button type="button" class="btn small" id="reset-filter">Reset</button></div><div id="library-list"><p class="lib-empty">Loading formulas…</p></div>
+  </nav>
+
+  <main class="work" id="work">
+    <section class="lab-hero" aria-label="Workspace overview"><div><p class="eyebrow">PHYSICS 101 / DIGITAL LABORATORY</p><h2>One workspace.<br>Six worlds of physics.</h2><p>Choose a subject, explore its equations and solve problems with transparent mathematical working.</p><div class="hero-actions"><button class="btn hero-btn" id="open-examples" type="button">Guided experiments ↗</button><button class="btn hero-secondary" id="open-guide" type="button">Lab guide</button></div></div><div class="hero-art" aria-hidden="true"><svg viewBox="0 0 300 175"><g stroke="#79E5F4" stroke-width="1.2" fill="none"><ellipse cx="150" cy="87" rx="112" ry="35"/><ellipse cx="150" cy="87" rx="112" ry="35" transform="rotate(60 150 87)"/><ellipse cx="150" cy="87" rx="112" ry="35" transform="rotate(120 150 87)"/></g><circle cx="150" cy="87" r="12" fill="#FFBD80"/><circle cx="262" cy="87" r="5" fill="#FBBF24"/><circle cx="94" cy="184" r="4" fill="#7DD3FC"/><circle cx="96" cy="-9" r="4" fill="#F9A8D4"/></svg><span>EXPLORE / CALCULATE / UNDERSTAND</span></div></section>
+    <div class="lab-metrics"><div><strong id="metric-formulas">—</strong><span>Equations</span></div><div><strong id="metric-subjects">—</strong><span>Subjects</span></div><div><strong id="metric-constants">—</strong><span>Constants</span></div><div><strong id="session-count">0</strong><span>History entries</span></div></div>
+    <section class="subject-hub" aria-labelledby="subjects-heading"><div class="subject-head"><div><p class="eyebrow">BROWSE BY DISCIPLINE</p><h2 id="subjects-heading">Physics subjects</h2></div><button class="btn small" type="button" id="all-subjects" aria-pressed="true">All subjects</button></div><div id="subject-grid" class="subject-grid"></div></section>
+    <section class="learning-hub" aria-labelledby="learning-heading"><div class="learning-head"><div><p class="eyebrow">LEARNING STUDIO</p><h2 id="learning-heading">Learn by doing</h2><p>Study every formula, investigate live models and practise independently.</p></div><span id="learning-progress" class="learn-progress">0 / 115 solved</span></div><div class="learning-grid"><button type="button" class="learning-tool" data-learning="theory"><span class="learning-symbol" aria-hidden="true">∑</span><strong>Theory & derivation</strong><small>Concepts, equations, derivation or motivation, uses and common mistakes.</small><span class="learn-count">115 complete references</span></button><button type="button" class="learning-tool" data-learning="practice"><span class="learning-symbol" aria-hidden="true">✓</span><strong>Practice mode</strong><small>Attempt numerical questions, check your answer and reveal the working.</small><span class="learn-count">115 checked problems</span></button><button type="button" class="learning-tool" data-learning="simulation"><span class="learning-symbol" aria-hidden="true">∿</span><strong>Virtual experiments</strong><small>Change parameters, animate experiments, explore plots and export data.</small><span class="learn-count">12 virtual experiments</span></button><button type="button" class="learning-tool" data-learning="compare"><span class="learning-symbol" aria-hidden="true">⇄</span><strong>Formula comparison</strong><small>Compare assumptions, equations and variable units side by side.</small><span class="learn-count">9 related pairs</span></button><button type="button" class="learning-tool" data-learning="scientific"><span class="learning-symbol" aria-hidden="true">ƒ</span><strong>Scientific calculator</strong><small>Evaluate expressions with trigonometry, logarithms, powers and roots.</small><span class="learn-count">Symbolic calculation API</span></button><button type="button" class="learning-tool" data-learning="dictionary"><span class="learning-symbol" aria-hidden="true">Aa</span><strong>Physics dictionary</strong><small>Search concise definitions across the six physics subjects.</small><span class="learn-count">36 searchable terms</span></button><button type="button" class="learning-tool" data-learning="graph"><span class="learning-symbol" aria-hidden="true">↗</span><strong>Explore plot samples</strong><small>Inspect the solver’s computed samples and read exact input/output values.</small><span class="learn-count">After solving a formula</span></button><button type="button" class="learning-tool" data-learning="progress"><span class="learning-symbol" aria-hidden="true">▥</span><strong>Learning progress</strong><small>Track attempted questions, correct answers and progress in this browser.</small><span class="learn-count">Local progress</span></button></div></section>
+    <div class="workspace-label"><span id="active-subject">Calculation workspace</span><span>MODEL / INPUT / SOLUTION</span></div><div class="workspace-grid"><div class="work-inner">
+      <p class="crumb" id="crumb">&nbsp;</p>
+      <div class="formula-heading"><h1 id="title">Loading…</h1><button class="btn small" id="save-formula" type="button" aria-pressed="false" disabled>☆ Save</button></div>
+      <div class="equation" id="equation"></div>
+      <p class="note" id="note"></p>
+      <div class="learn-inline"><button class="btn small" type="button" data-learning="theory">Study this formula</button></div>
+
+      <div class="custom" id="custom" hidden>
+        <label class="field-label" for="eq-input">Equation or expression</label>
+        <input class="eq-input" id="eq-input" spellcheck="false" autocomplete="off" placeholder="e.g. Q = m*c*(T2 - T1)">
+        <div class="eq-preview" id="eq-preview" aria-live="polite"></div>
+        <p class="help">Use <code>*</code> to multiply and <code>^</code> for powers. Functions: <span id="fn-list"></span>. Names such as R, sigma and k_B fill in their constant.</p>
+        <div class="examples"><span>Try</span>
+          <button class="chip" data-eq="Q = m*c*(T2 - T1)">Q = m*c*(T2 - T1)</button>
+          <button class="chip" data-eq="P1*V1 = P2*V2">P1*V1 = P2*V2</button>
+          <button class="chip" data-eq="x = cos(x)">x = cos(x)</button>
+          <button class="chip" data-eq="sqrt(3*R*300/0.028)">sqrt(3*R*300/0.028)</button>
+        </div>
+      </div>
+
+      <div class="section-line"><h2 class="section-title" id="values-title">Input parameters</h2><button class="btn small" id="load-example" type="button" disabled>Load example</button></div>
+      <div class="sheet" id="rows" role="group" aria-labelledby="values-title"></div>
+      <div class="actions">
+        <button class="solve" id="solve" type="button"><span class="spinner" aria-hidden="true"></span><span id="solve-label">Solve</span></button>
+        <button class="btn" id="clear" type="button">Clear values</button>
+        <span class="hint" id="hint"></span>
+      </div>
+
+      <section class="readout" id="readout" aria-live="polite"></section>
+
+      <section id="working" hidden>
+        <h2 class="section-title">Step-by-step solution</h2>
+        <ol class="steps" id="steps"></ol>
+      </section>
+    </div>
+  <aside class="side">
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="grow">Scientific plot</h2>
+        <label>x-axis <select id="plot-x" disabled><option>—</option></select></label>
+      </div>
+      <div class="plot-box"><canvas id="chart" aria-label="Plot of the result against one input"></canvas><div class="plot-empty" id="plot-empty">Solve something to see how the answer changes with one input.</div></div>
+      <p class="caption" id="plot-caption"></p><div class="plot-tools"><button class="btn small" type="button" data-learning="graph">Explore samples</button><button class="btn small" id="save-plot" type="button" disabled>Download PNG</button><button class="btn small" id="print-result" type="button" disabled>Print solution</button></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <h2 class="grow">History</h2>
+        <button class="btn small" id="hist-csv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>CSV</button>
+        <button class="btn small" id="hist-clear">Clear</button>
+      </div>
+      <ol class="history" id="history"></ol>
+    </section>
+    <section class="panel notebook"><div class="panel-head"><h2 class="grow">Lab notebook</h2><span class="note-status" id="note-status" role="status">Saved locally</span></div><p class="caption">Personal notes for the selected formula.</p><label class="sr-only" for="lab-notes">Personal formula notes</label><textarea id="lab-notes" rows="4" maxlength="4000" placeholder="Record observations, assumptions or questions…" disabled></textarea></section>
+  </aside></div></main>
+</div>
+
+<dialog class="learn-dialog" id="dlg-learning" aria-labelledby="learning-dialog-title"><div class="dlg-head"><h2 id="learning-dialog-title">Learning studio</h2><button class="btn icon" data-close aria-label="Close">×</button></div><div class="dlg-body" id="learning-content"></div></dialog>
+<dialog id="dlg-examples" aria-labelledby="experiments-title"><div class="dlg-head"><h2 id="experiments-title">Guided experiments</h2><button class="btn icon" data-close aria-label="Close">×</button></div><div class="dlg-body"><p class="dlg-note">Choose a textbook-style problem. The inputs are filled automatically; use the existing Solve button to check the answer.</p><div id="experiment-list" class="experiment-list"></div></div></dialog>
+<dialog id="dlg-guide" aria-labelledby="guide-title"><div class="dlg-head"><h2 id="guide-title">Laboratory guide</h2><button class="btn icon" data-close aria-label="Close">×</button></div><div class="dlg-body guide"><h3>01 · Choose a model</h3><p>Choose a subject to filter the formula library. Search by name, equation, variable description or unit; reset for global search. Or write a custom equation. Select the model whose assumptions fit your problem.</p><h3>02 · Specify inputs and units</h3><p>Leave exactly one variable empty or select Find. Absolute temperatures and temperature differences are distinct quantities; the solver converts values to SI internally.</p><h3>03 · Solve and investigate</h3><p>Review each algebraic step, then vary the plot’s x-axis. Other input values remain fixed. The plotted curve is not necessarily a physical process path.</p><h3>04 · Document your findings</h3><p>Save useful formulas, record local notes, export the plotted image or print the displayed solution. Use History to restore previous calculations.</p><h3>Model limitations</h3><p>The engine solves scalar equations, does not check custom dimensional consistency and cannot guarantee that a numerically valid root is the physically appropriate one. Verify model assumptions and units.</p><p class="dlg-note">Source: adapted ThermoCalc project. Original physics engine retained.</p></div></dialog>
+<dialog id="dlg-consts" aria-labelledby="consts-title">
+  <div class="dlg-head"><h2 id="consts-title">Constants</h2><button class="btn icon" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body">
+    <p class="dlg-note" id="consts-note">Click a value box (or the equation box) first, then press Insert.</p>
+    <table class="consts"><tbody id="consts-body"></tbody></table>
+  </div>
+</dialog>
+
+<dialog id="dlg-units" aria-labelledby="units-title">
+  <div class="dlg-head"><h2 id="units-title">Unit converter</h2><button class="btn icon" data-close aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="dlg-body">
+    <div class="conv">
+      <label class="full">Quantity<select class="field" id="cv-q"></select></label>
+      <label class="full">Value<input class="field val" id="cv-value" value="25" inputmode="decimal" autocomplete="off"></label>
+      <label>From<select class="field" id="cv-from"></select></label>
+      <button class="btn icon" id="cv-swap" aria-label="Swap units"><svg class="i" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg></button>
+      <label>To<select class="field" id="cv-to"></select></label>
+      <output class="conv-out" id="cv-out" for="cv-value cv-from cv-to"></output>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="subjects.js"></script>
+<script>
+"use strict";
+const API = "/api/calc";
+const CUSTOM = "custom";
+const $ = (s, el = document) => el.querySelector(s);
+const make = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: keep in memory only */ } },
+};
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const S = { cat: null, formula: null, equation: "", isEq: true, rows: [], target: null, lastField: null,
+            plotX: null, chart: null, busy: false, history: cleanHistory(store.get("tc-history", [])), timer: null, revision: 0, described: null, description: null };
+
+// ---------------------------------------------------------------- helpers
+function cleanHistory(raw) {
+  return Array.isArray(raw) ? raw.filter(h => h && typeof h.id === "string" && typeof h.equation === "string" && typeof h.title === "string" && typeof h.summary === "string" && Number.isFinite(h.t) && Math.abs(h.t) <= 8.64e15 && h.values && typeof h.values === "object" && !Array.isArray(h.values) && Object.values(h.values).every(v=>v && typeof v === "object" && typeof v.unit === "string" && ["string","number"].includes(typeof v.value))).slice(0,60) : [];
+}
+async function requestJSON(options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), 20000);
+  try {
+    const res = await fetch(API, {...options, signal:controller.signal});
+    const data = await res.json().catch(()=>null);
+    return data && typeof data.ok === "boolean" ? data : {ok:false,error:`Invalid service response (${res.status}). Try again.`};
+  } catch(e) {
+    return {ok:false,error:e.name === "AbortError" ? "The request timed out. Try a simpler equation or retry." : "Can't reach the calculator service. Check your connection and try again."};
+  } finally { clearTimeout(timer); }
+}
+async function call(body) {
+  return requestJSON({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+}
+// Revisions isolate pending requests from subsequent edits or navigation.
+function invalidateWorkspace(clear = true) {
+  S.revision++;
+  if (S.busy) setBusy(false);
+  if (clear && ($("#readout").querySelector(".readout-main, .r-error") || S.lastPlot || !$("#working").hidden)) resetOutput();
+}
+
+function tex(el, latex, display = false) {
+  if (window.katex) katex.render(latex, el, { throwOnError: false, displayMode: display });
+  else el.textContent = latex;
+}
+const SUP = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+function fmtNum(v) {
+  if (!Number.isFinite(v)) return String(v);
+  const a = Math.abs(v);
+  if (a === 0) return "0";
+  if (a >= 1e-3 && a < 1e7) return v.toLocaleString("en-US", { maximumSignificantDigits: 6 });
+  const [m, e] = v.toExponential(5).split("e");
+  return `${Number(m)} × 10${String(Number(e)).replace(/./g, c => SUP[c])}`;
+}
+const fmtInput = v => String(Number(Number(v).toPrecision(10)));
+const unitLabel = u => (u && u !== "—" ? u : "");
+const quantityOf = unit => S.unitIndex?.get(unit) || "dimensionless";
+const current = () => S.cat.formulas.find(f => f.id === S.formula);
+
+// ---------------------------------------------------------------- library
+const libraryButtons = new Map();
+function renderLibrary() {
+  if (!S.cat || !S.cat.ok) return;
+  const query = $("#search").value;
+  const subject = $("#subject-filter").value;
+  const box = $("#library-list");
+  box.replaceChildren();
+  const custom = libButton(CUSTOM, "Write your own formula", null, "Solve any equation or evaluate an expression");
+  custom.classList.add("lib-custom");
+  box.append(custom);
+  const results = PhysicsSubjects.filter(S.cat.formulas, subject, query);
+  for (const cat of S.cat.categories) {
+    const items = results.filter(f => f.category === cat);
+    if (!items.length) continue;
+    box.append(make("h2", { className: "lib-cat", textContent: cat + " · " + items.length }));
+    box.append(make("ul", {}, ...items.map(f => make("li", {}, cachedLibButton(f)))));
+  }
+  $("#match-count").textContent = `${results.length} of ${S.cat.formulas.length} formulas`;
+  if (!results.length) box.append(make("p", { className: "lib-empty", textContent: "No matching formulas. Try another term or reset the filter." }));
+  markCurrent();
+}
+function cachedLibButton(f) {
+  if (!libraryButtons.has(f.id)) libraryButtons.set(f.id, libButton(f.id,f.name,f.latex));
+  return libraryButtons.get(f.id);
+}
+function libButton(id, name, latex, sub) {
+  const b = make("button", { className: "lib-item", type: "button" });
+  b.dataset.id = id;
+  const eq = make("span", { className: "lib-eq" });
+  if (latex) tex(eq, latex); else eq.textContent = sub;
+  const nm = make("span", { className: "lib-name", textContent: name });
+  if (id === CUSTOM) nm.prepend(svgIcon('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'));
+  b.append(nm, eq);
+  b.addEventListener("click", () => { location.hash = id; setDrawer(false); });
+  return b;
+}
+function markCurrent() {
+  document.querySelectorAll(".lib-item").forEach(b => b.setAttribute("aria-current", String(b.dataset.id === S.formula)));
+}
+function svgIcon(paths) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("class", "i"); s.setAttribute("aria-hidden", "true");
+  s.innerHTML = paths;
+  return s;
+}
+
+// ---------------------------------------------------------------- formula selection
+function selectFormula(id) {
+  const f = S.cat.formulas.find(x => x.id === id);
+  if (id !== CUSTOM && !f) return selectFormula("ideal_gas");
+  clearTimeout(S.timer); invalidateWorkspace(false); S.described = null; S.description = null; S.lastField = null;
+  S.formula = id; S.target = null; S.plotX = null;
+  markCurrent();
+  const activeSubject = f ? PhysicsSubjects.subjectFor(f.category) : null;
+  $("#active-subject").textContent = activeSubject ? activeSubject.name + " / Calculation workspace" : "Custom / Calculation workspace";
+  document.documentElement.dataset.subject = activeSubject ? activeSubject.id : "all";
+  $("#custom").hidden = !!f;
+  $("#equation").hidden = !f;
+  if (f) {
+    $("#crumb").textContent = f.category;
+    $("#title").textContent = f.name;
+    tex($("#equation"), f.latex, true);
+    $("#note").textContent = f.note;
+    S.equation = f.equation; S.isEq = true;
+    buildRows(f.variables.map(v => ({ ...v, groups: unitGroups(v.unit, false) })));
+  } else {
+    $("#crumb").textContent = "Custom";
+    $("#title").textContent = "Write your own formula";
+    $("#note").textContent = "Type an equation with = and leave one value blank to solve it. Without =, it is worked out like a calculator.";
+    const inp = $("#eq-input");
+    if (!inp.value) { const saved = store.get("tc-custom", "Q = m*c*(T2 - T1)"); inp.value = typeof saved === "string" ? saved : "Q = m*c*(T2 - T1)"; }
+    S.equation = ""; S.isEq = true;
+    S.rows = [];
+    $("#rows").replaceChildren();
+    describeNow();
+  }
+  document.title = `${f ? f.name : "Your own formula"} – PhysiForge`;
+  resetOutput();
+}
+function unitGroups(unit, all) {
+  const q = quantityOf(unit);
+  const groups = [[q, S.cat.units[q]]];
+  if (all) for (const [k, v] of Object.entries(S.cat.units)) if (k !== q) groups.push([k, v]);
+  return groups;
+}
+function buildRows(vars, keep = false) {
+  const old = keep ? Object.fromEntries(S.rows.map(r => [r.name, r])) : {};
+  if (S.target && !vars.some(v => v.name === S.target)) S.target = null;
+  const box = $("#rows");
+  box.replaceChildren();
+  S.rows = vars.map(v => {
+    const id = `v-${v.name}`;
+    const row = make("div", { className: "row" });
+    const sym = make("span", { className: "sym" });
+    tex(sym, v.latex || v.name);
+    const lbl = make("label", { className: "lbl", htmlFor: id, textContent: v.label });
+    const input = make("input", { className: "val", id, inputmode: "decimal", autocomplete: "off", spellcheck: false });
+    input.setAttribute("inputmode", "decimal");
+    input.value = old[v.name] ? old[v.name].input.value : (v.default == null ? "" : fmtInput(v.default));
+    const select = make("select", { className: "unit" });
+    select.setAttribute("aria-label", `Unit for ${v.name}`);
+    for (const [q, units] of v.groups) {
+      const parent = v.groups.length > 1 ? select.appendChild(make("optgroup", { label: q })) : select;
+      for (const u of units) parent.append(make("option", { value: u, textContent: u === "—" ? "— (no unit)" : u }));
+    }
+    select.value = old[v.name] ? old[v.name].select.value : v.unit;
+    const find = make("button", { className: "find", type: "button", textContent: "Find" });
+    find.setAttribute("aria-label", `Solve for ${v.name}`);
+    const r = { ...v, row, input, select, find };
+    input.addEventListener("input", () => { row.classList.remove("is-invalid"); input.removeAttribute("aria-invalid"); invalidateWorkspace(); refreshSolve(); });
+    select.addEventListener("change", () => { invalidateWorkspace(); row.classList.remove("is-invalid"); input.removeAttribute("aria-invalid"); });
+    input.addEventListener("focus", () => { S.lastField = { row: r }; });
+    find.addEventListener("click", () => { invalidateWorkspace(); S.target = S.target === v.name ? null : v.name; refreshSolve(); });
+    row.append(sym, lbl, input, select, find);
+    box.append(row);
+    return r;
+  });
+  if (!S.rows.length) box.append(make("p", { className: "no-vars", textContent: "No variables. Press Evaluate to work out the expression." }));
+  refreshSolve();
+}
+function refreshSolve() {
+  const blanks = S.rows.filter(r => r.name !== S.target && !r.input.value.trim()).map(r => r.name);
+  const unknown = S.target || (blanks.length === 1 ? blanks[0] : null);
+  for (const r of S.rows) {
+    const isTarget = r.name === S.target;
+    r.find.setAttribute("aria-pressed", String(isTarget));
+    r.input.disabled = isTarget;
+    r.input.placeholder = isTarget ? "solving for this" : "?";
+    r.row.classList.toggle("is-unknown", r.name === unknown);
+  }
+  const label = $("#solve-label"), hint = $("#hint");
+  if (S.busy) { label.textContent = "Solving…"; return; }
+  if (!S.isEq) { label.textContent = "Evaluate"; hint.textContent = blanks.length ? `Give a value for ${blanks.join(", ")}.` : ""; return; }
+  label.textContent = unknown ? `Solve for ${unknown}` : "Solve";
+  if (S.target && blanks.length) hint.textContent = `Also give a value for ${blanks.join(", ")}.`;
+  else if (unknown) hint.textContent = "Press Enter or the button to solve.";
+  else if (!blanks.length) hint.textContent = "Every value is filled. Clear the one you want, or press Find next to it.";
+  else hint.textContent = `Leave only one value blank. Blank now: ${blanks.join(", ")}.`;
+}
+
+// ---------------------------------------------------------------- custom equations
+async function describeNow() {
+  clearTimeout(S.timer);
+  if (S.formula !== CUSTOM) return false;
+  const text = $("#eq-input").value.trim(), revision=S.revision;
+  const preview = $("#eq-preview");
+  if (!text) { preview.textContent="Enter an equation or expression."; preview.classList.add("is-error"); S.described=null; S.equation=""; S.rows=[]; $("#rows").replaceChildren(); refreshSolve(); return false; }
+  if (S.described === text) return true;
+  if (S.description?.text === text && S.description.revision === revision) return S.description.promise;
+  const promise = (async()=>{
+    const res = await call({action:"describe",equation:text});
+    if (revision !== S.revision || text !== $("#eq-input").value.trim() || S.formula !== CUSTOM) return false;
+    preview.classList.toggle("is-error", !res.ok);
+    if (!res.ok) { S.described=null; preview.textContent=res.error; return false; }
+    S.equation=text; S.described=text; S.isEq=res.is_equation;
+    store.set("tc-custom",text); tex(preview,res.latex,true);
+    buildRows(res.variables.map(v=>({...v,groups:unitGroups(v.unit,true)})),true);
+    return true;
+  })();
+  S.description={text,revision,promise};
+  try { return await promise; } finally { if(S.description?.promise===promise) S.description=null; }
+}
+
+// ---------------------------------------------------------------- solving
+async function solve() {
+  if (S.busy || !S.cat || !S.formula) return;
+  const revision=S.revision;
+  setBusy(true);
+  try {
+    if (S.formula === CUSTOM && !(await describeNow())) return;
+    if (revision !== S.revision) return;
+    const values=Object.fromEntries(S.rows.map(r=>[r.name,{value:r.input.value,unit:r.select.value}]));
+    const res=await call({action:"solve",equation:S.equation,values,target:S.target,plot_x:S.plotX});
+    if (revision !== S.revision) return;
+    if (!res.ok) return showError(res.error);
+    showResult(res); renderSteps(res.steps); addHistory(res,values);
+    try { renderPlot(res.plot); } catch (error) { console.warn("Plot rendering failed",error); renderPlot(null); $("#plot-empty").textContent="The answer is valid, but the graph could not render."; }
+  } finally { if (revision === S.revision) setBusy(false); }
+}
+function setBusy(on) {
+  S.busy=on; $("#solve").disabled=on;
+  $("#solve").setAttribute("aria-busy",String(on));
+  $("#plot-x").disabled=on || !S.lastPlot || !window.Chart || S.lastPlot.choices.length<2;
+  if(on) $("#solve-label").textContent="Solving…"; else refreshSolve();
+}
+function resetOutput() {
+  $("#readout").className = "readout";
+  $("#readout").replaceChildren(make("div", { className: "readout-empty", textContent: "Enter the values you know. The answer and every step of the working appear here." }));
+  $("#working").hidden = true;
+  $("#steps").replaceChildren();
+  renderPlot(null);
+}
+function showError(msg) {
+  resetOutput();
+  const box = $("#readout");
+  box.className = "readout";
+  const err = make("div", { className: "r-error" });
+  err.setAttribute("role", "alert");
+  err.append(svgIcon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>'), make("span", { textContent: msg }));
+  box.replaceChildren(err);
+  const named = /^(\S+) = /.exec(msg);
+  const r = named && S.rows.find(x => x.name === named[1]);
+  if (r) { r.row.classList.add("is-invalid"); r.input.setAttribute("aria-invalid", "true"); }
+}
+function showResult(res) {
+  const box = $("#readout");
+  const main = make("div", { className: "readout-main" });
+  if (res.mode === "solve") {
+    const sym = make("span", { className: "r-sym" });
+    tex(sym, (S.rows.find(r => r.name === res.target) || {}).latex || res.target);
+    main.append(sym);
+  }
+  main.append(make("span", { className: "r-eq", textContent: "=" }), make("span", { className: "r-val", textContent: fmtNum(res.value) }),
+              make("span", { className: "r-unit", textContent: unitLabel(res.unit) }));
+  const subs = [];
+  if (res.mode === "solve" && res.unit !== res.si_unit && unitLabel(res.si_unit)) subs.push(["In SI units: ", `${fmtNum(res.si_value)} ${res.si_unit}`]);
+  if (res.other_roots.length) subs.push(["Other valid roots: ", res.other_roots.map(v => `${fmtNum(v)} ${unitLabel(res.unit)}`).join(", ")]);
+  const copy = make("button", { className: "btn small", type: "button" }, svgIcon('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>'), "Copy answer");
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(res.summary); copy.lastChild.textContent = "Copied"; }
+    catch { copy.lastChild.textContent = "Copy not allowed here"; }
+  });
+  box.replaceChildren(main, make("div", { className: "iron-rule" }),
+    ...subs.map(([k, v]) => make("p", { className: "r-sub" }, k, make("b", { textContent: v }))),
+    make("div", { className: "r-tools" }, copy));
+  box.className = "readout";
+  void box.offsetWidth; // restart the sweep animation
+  box.className = "readout fresh";
+}
+function renderSteps(steps) {
+  const ol = $("#steps");
+  ol.replaceChildren(...steps.map(s => {
+    const body = make("div", { className: "step-body" });
+    if (s.latex) tex(body, s.latex, true); else body.append(make("pre", { textContent: s.text }));
+    return make("li", {}, make("div", { className: "step-label", textContent: s.label }), body);
+  }));
+  $("#working").hidden = false;
+}
+
+// ---------------------------------------------------------------- plot
+function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function renderPlot(plot) {
+  const sel = $("#plot-x"), empty = $("#plot-empty"), cap = $("#plot-caption");
+  S.lastPlot = plot;
+  if (S.chart) { S.chart.destroy(); S.chart = null; }
+  if (!plot || !plot.points.length || !window.Chart) {
+    sel.replaceChildren(make("option", { textContent: "—" })); sel.disabled = true;
+    empty.hidden = false; cap.textContent = "";
+    if (plot && !window.Chart) empty.textContent = "The chart library didn't load. Check your connection and reload.";
+    else empty.textContent = plot ? "No plot for this result." : "Solve something to see how the answer changes with one input.";
+    return;
+  }
+  empty.hidden = true;
+  sel.replaceChildren(...plot.choices.map(c => make("option", { value: c, textContent: c })));
+  sel.value = plot.x; sel.disabled = plot.choices.length < 2;
+  const xu = unitLabel(plot.x_unit), yu = unitLabel(plot.y_unit);
+  cap.textContent = `${plot.y} against ${plot.x}, with the other inputs held at your values. The dot is your answer.`;
+  const muted = css("--muted"), grid = css("--line"), hot = css("--hot"), bg = css("--panel");
+  const stops = css("--iron-stops").split(",").map(s => s.trim());
+  const axis = (name, unit) => ({ type: "linear", title: { display: true, text: unit ? `${name} [${unit}]` : name, color: muted, font: { family: "IBM Plex Sans", size: 13 } },
+    ticks: { color: muted, maxTicksLimit: 6, font: { family: "IBM Plex Mono", size: 11 }, callback: v => fmtNum(v) }, grid: { color: grid }, border: { color: grid } });
+  S.chart = new Chart($("#chart"), {
+    type: "line",
+    data: { datasets: [
+      { label: yu ? `${plot.y} [${yu}]` : plot.y, data: plot.points.map(([x, y]) => ({ x, y })), borderWidth: 3, pointRadius: 0, pointHoverRadius: 4,
+        borderColor: ctx => { const { ctx: g, chartArea: a } = ctx.chart; if (!a) return stops[3];
+          const grad = g.createLinearGradient(a.left, 0, a.right, 0); stops.forEach((c, i) => grad.addColorStop(i / (stops.length - 1), c)); return grad; } },
+      { type: "scatter", label: "Your answer", data: [{ x: plot.marker[0], y: plot.marker[1] }], pointRadius: 7, pointHoverRadius: 9,
+        backgroundColor: hot, borderColor: bg, borderWidth: 2 },
+    ] },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: reducedMotion ? false : { duration: 450 },
+      interaction: { mode: "nearest", intersect: false },
+      scales: { x: axis(plot.x, xu), y: axis(plot.y, yu) },
+      plugins: {
+        legend: { labels: { color: muted, usePointStyle: true, boxWidth: 8, font: { family: "IBM Plex Sans", size: 12 } } },
+        tooltip: { callbacks: { label: c => `${plot.x} = ${fmtNum(c.parsed.x)} ${xu}   ${plot.y} = ${fmtNum(c.parsed.y)} ${yu}` } },
+      },
+    },
+  });
+}
+
+// ---------------------------------------------------------------- history
+function addHistory(res, values) {
+  const title = S.formula === CUSTOM ? "Your own formula" : current().name;
+  const top = S.history[0];
+  if (top && top.id === S.formula && top.summary === res.summary && top.equation === S.equation) return;
+  S.history.unshift({ t: Date.now(), id: S.formula, title, equation: S.equation, values, target: S.target, summary: res.summary });
+  S.history = S.history.slice(0, 60);
+  store.set("tc-history", S.history);
+  renderHistory();
+}
+function renderHistory() {
+  const ol = $("#history");
+  if (!S.history.length) return ol.replaceChildren(make("li", { className: "h-empty", textContent: "Your answers will be listed here. Select one to load it again." }));
+  ol.replaceChildren(...S.history.map(h => {
+    const b = make("button", { type: "button" }, make("span", { className: "h-title", textContent: h.title }), make("span", { className: "h-sum", textContent: h.summary }));
+    b.addEventListener("click", () => restore(h));
+    return make("li", {}, b);
+  }));
+}
+async function restore(h) {
+  if (!S.cat || (h.id !== CUSTOM && !S.cat.formulas.some(f=>f.id===h.id))) return;
+  history.replaceState(null, "", `#${h.id}`);
+  if (h.id === CUSTOM) $("#eq-input").value = h.equation;
+  selectFormula(h.id);
+  const revision = S.revision;
+  if (h.id === CUSTOM && !(await describeNow())) return;
+  if (revision !== S.revision) return;
+  for (const r of S.rows) if (h.values[r.name]) { r.input.value = h.values[r.name].value; r.select.value = h.values[r.name].unit; }
+  S.target = h.target;
+  refreshSolve();
+  solve();
+}
+function downloadCsv() {
+  const q = s => { const v=String(s); return `"${(/^[\s]*[=+@-]|^[\t\r\n]/.test(v)?"'"+v:v).replace(/"/g,'""')}"`; };
+  const lines = [["time", "formula", "equation", "inputs", "result"].join(",")].concat(S.history.map(h => [
+    new Date(h.t).toISOString(), h.title, h.equation,
+    Object.entries(h.values).filter(([, v]) => String(v.value).trim()).map(([k, v]) => `${k}=${v.value} ${unitLabel(v.unit)}`.trim()).join("; "),
+    h.summary].map(q).join(",")));
+  const a = make("a", { href: URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" })), download: "physiforge-history.csv" });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// ---------------------------------------------------------------- constants & units dialogs
+function renderConstants() {
+  $("#consts-body").replaceChildren(...S.cat.constants.map(c => {
+    const insert = make("button", { className: "btn small", type: "button", textContent: "Insert" });
+    insert.setAttribute("aria-label", `Insert ${c.name}`);
+    insert.addEventListener("click", () => insertConstant(c));
+    return make("tr", {}, make("td", { className: "c-name", textContent: c.name }), make("td", { className: "c-val", textContent: fmtInput(c.value) }),
+      make("td", { textContent: unitLabel(c.unit) }), make("td", { className: "c-desc", textContent: c.label }), make("td", {}, insert));
+  }));
+}
+function insertConstant(c) {
+  const f = S.lastField;
+  if (f && f.eq && S.formula === CUSTOM) {
+    const inp = $("#eq-input"), at = inp.selectionStart ?? inp.value.length;
+    inp.value = inp.value.slice(0, at) + c.name + inp.value.slice(inp.selectionEnd ?? at);
+    $("#dlg-consts").close(); inp.focus(); inp.setSelectionRange(at + c.name.length, at + c.name.length);
+    return scheduleDescribe();
+  }
+  const r = f && S.rows.includes(f.row) ? f.row : null;
+  if (!r) { $("#consts-note").textContent = "Click a value box (or the equation box) first, then press Insert."; $("#consts-note").style.color = "var(--error)"; return; }
+  invalidateWorkspace();
+  r.input.value = fmtInput(c.value);
+  if ([...r.select.options].some(o => o.value === c.unit)) r.select.value = c.unit;
+  $("#dlg-consts").close(); r.input.focus(); refreshSolve();
+}
+function setupConverter() {
+  const q = $("#cv-q");
+  q.replaceChildren(...Object.keys(S.cat.units).filter(k => S.cat.units[k].length > 1).map(k => make("option", { value: k, textContent: k })));
+  q.value = "temperature";
+  const fill = () => {
+    const units = S.cat.units[q.value];
+    for (const [sel, i] of [[$("#cv-from"), 0], [$("#cv-to"), Math.min(2, units.length - 1)]]) {
+      sel.replaceChildren(...units.map(u => make("option", { value: u, textContent: u })));
+      sel.value = units[i];
+    }
+    convert();
+  };
+  let t, revision=0;
+  const convert = () => { const request=++revision; clearTimeout(t); $("#cv-out").textContent="Converting…"; t = setTimeout(async () => {
+    const to=$("#cv-to").value;
+    const res = await call({ action: "convert", value: $("#cv-value").value, from: $("#cv-from").value, to });
+    if(request!==revision)return;
+    const out = $("#cv-out");
+    out.replaceChildren(...(res.ok ? [fmtNum(res.value), " ", make("small", { textContent: unitLabel(to) })] : [make("small", { textContent: res.error })]));
+  }, 180); };
+  q.addEventListener("change", fill);
+  ["#cv-value", "#cv-from", "#cv-to"].forEach(s => $(s).addEventListener("input", convert));
+  $("#cv-swap").addEventListener("click", () => { const a = $("#cv-from").value; $("#cv-from").value = $("#cv-to").value; $("#cv-to").value = a; convert(); });
+  fill();
+}
+
+// ---------------------------------------------------------------- theme & drawer
+const ICONS = {
+  moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+};
+function setTheme(t) {
+  t = t === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = t;
+  $("#theme-icon").innerHTML = t === "dark" ? ICONS.sun : ICONS.moon;
+  $("#theme").setAttribute("aria-label", `Switch to ${t === "dark" ? "light" : "dark"} theme`);
+  store.set("tc-theme", t);
+  if (S.lastPlot) renderPlot(S.lastPlot);
+}
+function setDrawer(open) {
+  document.body.classList.toggle("drawer-open", open);
+  $("#lib-toggle").setAttribute("aria-expanded", String(open));
+}
+function scheduleDescribe() { invalidateWorkspace(); S.described=null; clearTimeout(S.timer); S.timer = setTimeout(describeNow, 350); }
+
+// ---------------------------------------------------------------- start
+async function start() {
+  setTheme(store.get("tc-theme", matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
+  renderHistory();
+  try {
+    const data = await requestJSON();
+    if (!data.ok || !Array.isArray(data.formulas)) throw new Error(data.error);
+    S.cat = data;
+    S.unitIndex = new Map(Object.entries(data.units).flatMap(([q,units])=>units.map(u=>[u,q])));
+  } catch {
+    $("#title").textContent = "The calculator service is not reachable";
+    $("#library-list").replaceChildren(make("p", { className: "lib-empty", textContent: "Formulas could not be loaded." }));
+    $("#readout").replaceChildren(make("div", { className: "r-error", textContent: "Check your connection, then reload the page." }));
+    return;
+  }
+  $("#fn-list").textContent = S.cat.functions.join(", ");
+  initSubjects(); renderConstants(); setupConverter();
+  for(const id of ["open-consts","open-units","solve","clear"]) $("#"+id).disabled=false;
+  selectFormula(location.hash.slice(1) || "ideal_gas");
+}
+
+function initSubjects() {
+  const select = $("#subject-filter");
+  const grid = $("#subject-grid");
+  select.replaceChildren(make("option", {value:"all", textContent:"All subjects"}));
+  grid.replaceChildren();
+  for (const sub of PhysicsSubjects.subjects) {
+    const count = PhysicsSubjects.filter(S.cat.formulas, sub.id, "").length;
+    select.append(make("option", {value:sub.id,textContent:`${sub.name} (${count})`}));
+    const card = make("button", {className:"subject-card",type:"button"});
+    card.dataset.subject = sub.id;
+    card.setAttribute("aria-pressed", "false");
+    const icon = make("span", {className:"subject-icon",textContent:sub.icon}); icon.setAttribute("aria-hidden","true");
+    card.append(icon, make("span",{className:"subject-name",textContent:sub.name}),make("span",{className:"subject-count",textContent:`${count} formulas`}));
+    card.addEventListener("click",()=>setSubject(sub.id,true)); grid.append(card);
+  }
+  select.disabled=false;
+  $("#metric-formulas").textContent=S.cat.formulas.length;
+  $("#metric-subjects").textContent=PhysicsSubjects.subjects.length;
+  $("#metric-constants").textContent=S.cat.constants.length;
+  $("#library-total").textContent=S.cat.formulas.length;
+  setSubject("all",false);
+}
+function setSubject(id, openDrawer) {
+  $("#subject-filter").value=id;
+  document.querySelectorAll(".subject-card").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.subject===id)));
+  $("#all-subjects").setAttribute("aria-pressed",String(id==="all"));
+  renderLibrary();
+  if(openDrawer && matchMedia("(max-width:860px)").matches) setDrawer(true);
+}
+$("#subject-filter").addEventListener("change",e=>setSubject(e.target.value,false));
+$("#all-subjects").addEventListener("click",()=>setSubject("all",true));
+$("#reset-filter").addEventListener("click",()=>{$("#search").value="";setSubject("all",false);});
+let searchTimer;
+$("#search").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(renderLibrary,100);if(matchMedia("(max-width:860px)").matches)setDrawer(true);});
+$("#solve").addEventListener("click", solve);
+$("#clear").addEventListener("click", () => { invalidateWorkspace(false); S.rows.forEach(r => { r.input.value = ""; r.row.classList.remove("is-invalid"); r.input.removeAttribute("aria-invalid"); }); S.target = null; refreshSolve(); resetOutput(); });
+$("#rows").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); solve(); } });
+$("#eq-input").addEventListener("input", scheduleDescribe);
+$("#eq-input").addEventListener("focus", () => { S.lastField = { eq: true }; });
+$("#eq-input").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(S.timer); solve(); } });
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { $("#eq-input").value = c.dataset.eq; invalidateWorkspace(); S.described=null; describeNow(); }));
+$("#plot-x").addEventListener("change", e => { S.plotX = e.target.value; solve(); });
+$("#hist-clear").addEventListener("click", () => { S.history = []; store.set("tc-history", []); renderHistory(); });
+$("#hist-csv").addEventListener("click", downloadCsv);
+$("#open-consts").addEventListener("click", () => { $("#consts-note").style.color = ""; $("#dlg-consts").showModal(); });
+$("#open-units").addEventListener("click", () => $("#dlg-units").showModal());
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest("dialog").close()));
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+$("#lib-toggle").addEventListener("click", () => setDrawer(!document.body.classList.contains("drawer-open")));
+document.addEventListener("click", e => { if (document.body.classList.contains("drawer-open") && !e.target.closest(".library, #lib-toggle, .search, .subject-hub")) setDrawer(false); });
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("#search").focus(); }
+  if (e.key === "Escape") setDrawer(false);
+});
+addEventListener("hashchange", () => S.cat && selectFormula(location.hash.slice(1) || "ideal_gas"));
+for(const id of ["open-consts","open-units","solve","clear"]) $("#"+id).disabled=true;
+start();
+</script>
+<script src="studio.js"></script>
+<script src="learning-data.js"></script>
+<script src="learning-models.js"></script>
+<script src="lesson-expansion.js"></script>
+<script src="virtual-lab.js"></script>
+<script src="practice-expansion.js"></script>
+<script src="learning.js"></script>
+</body>
+</html>
